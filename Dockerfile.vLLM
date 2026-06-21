@@ -1,8 +1,12 @@
-FROM vllm/vllm-openai:latest
+# Versión de vLLM CERTIFICADA por MinerU. NO usar :latest — versiones más
+# nuevas producen salida basura (sólo "!", token 0 = NaN) con este modelo.
+# Ref: opendatalab/MinerU Discussion #3547 (compatibilidad MinerU 2.5 ↔ vLLM).
+FROM vllm/vllm-openai:v0.10.1.1
 
 # curl → healthcheck.  git → algunas dependencias de HF lo requieren.
 RUN apt-get update && apt-get install -y --no-install-recommends curl git && rm -rf /var/lib/apt/lists/*
 
 # mineru-vl-utils aporta el `MinerULogitsProcessor` que se carga en el server
 # (--logits-processors) y evita la generación repetida de contenido.
-RUN pip install --no-cache-dir mineru-vl-utils
+# --no-deps evita que arrastre un transformers que rompa el vLLM fijado.
+RUN pip install --no-cache-dir tqdm && pip install --no-cache-dir --no-deps mineru-vl-utils
