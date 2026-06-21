@@ -10,6 +10,12 @@ Servicio de vLLM para el agente de validación de suelos: convierte documentos
 - **Cliente**: `mineru-vl-utils` con backend `http-client`, que hace el
   pre/post-procesado de imágenes y arma el Markdown (`two_step_extract` + `json2md`).
 
+> 🔒 **Versión de vLLM: usar EXACTAMENTE `v0.11.2`** (fijada en `Dockerfile.vLLM`).
+> Es la que MinerU certifica para este modelo. NO cambiar a `:latest` ni a `0.10.x`:
+> - `0.10.1.1` → demasiado vieja: carga sólo `Qwen3-0.6B` (sin visión).
+> - `0.23.0` (latest) → carga el modelo pero genera basura (`!!!!`, NaN); ninguna
+>   perilla (attention backend, `--enforce-eager`, sampler) lo corrige.
+
 > ⚠️ Comparte puerto (`8003`) y GPU (`0`) con el servicio de Gemma.
 > **No los ejecutes a la vez** — detén Gemma antes de levantar este.
 
@@ -56,3 +62,4 @@ Opciones: `--dpi 200` (resolución de rasterizado), `--image-analysis`
 | `--logits-processors` | `mineru_vl_utils:MinerULogitsProcessor` | evita repeticiones (obligatorio, vLLM ≥ 0.10.1) |
 | `--gpu-memory-utilization` | `0.90` | el modelo es pequeño → casi toda la VRAM va a KV-cache |
 | `device_ids` | `["0"]` | 1 sola GPU; no requiere tensor-parallel |
+| imagen base | `vllm/vllm-openai:v0.11.2` | única versión que carga el modelo y NO genera basura (ver Arquitectura) |
