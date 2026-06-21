@@ -38,10 +38,13 @@ services:
       - /home/aiteam/.cache/huggingface:/root/.cache/huggingface
     environment:
       - HUGGING_FACE_HUB_TOKEN=${HF_TOKEN:-}
-      # Desactiva el sampler de FlashInfer: en algunas GPUs (RTX 4000 Ada)
-      # produce NaN y la salida sale como puro "!" (token 0). Si aun así
-      # aparece basura, prueba además a añadir "--enforce-eager" al command.
+      # Desactiva el sampler de FlashInfer (NaN en el sampling en algunas GPUs).
       - VLLM_USE_FLASHINFER_SAMPLER=0
+      # Backend de atención. Con FLASH_ATTN (default) la torre de visión genera
+      # NaN en esta GPU → salida basura ("!!!!"). Probar alternativas en orden:
+      #   FLASHINFER  →  TRITON_ATTN  →  FLEX_ATTENTION
+      # (cambiar el valor, "docker compose up -d", y probar con test.py).
+      - VLLM_ATTENTION_BACKEND=FLASHINFER
     deploy:
       resources:
         reservations:
