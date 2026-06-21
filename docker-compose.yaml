@@ -28,18 +28,6 @@ services:
       - --logits-processors
       - mineru_vl_utils:MinerULogitsProcessor
       - --trust-remote-code
-      # Desactiva torch.compile + CUDA graphs. En GPUs con pocos SMs (RTX 4000
-      # Ada) la compilación de inductor genera kernels con NaN → salida "!!!!".
-      # Un poco más lento, pero estable. (Ver warning "Not enough SMs ...".)
-      - --enforce-eager
-      # Backend de atención de la TORRE DE VISIÓN (donde se origina el NaN que
-      # produce la salida basura "!!!!"). En vLLM 0.23 la env VLLM_ATTENTION_BACKEND
-      # ya no existe; este es el flag correcto. Estado de las pruebas:
-      #   FLASH_ATTN  → NaN ("!!!!")
-      #   FLASHINFER  → crash (assert max_seqlen, bug del ViT wrapper en 0.23)
-      #   TRITON_ATTN → probando…   (siguiente: FLEX_ATTENTION)
-      - --mm-encoder-attn-backend
-      - TRITON_ATTN
     ports:
       - "8003:8000"
     volumes:

@@ -1,9 +1,10 @@
-# MinerU2.5-Pro-2604 es un híbrido (visión Qwen2-VL + decoder de texto
-# Qwen3-0.6B). vLLM 0.10.1.1 NO lo entiende: carga sólo el sub-modelo de texto
-# (Qwen3-0.6B) sin visión. Hace falta una versión NUEVA de vLLM.
-# El bug numérico "!!!!" (NaN) se mitiga aparte en docker-compose
-# (VLLM_USE_FLASHINFER_SAMPLER=0).
-FROM vllm/vllm-openai:latest
+# Versión de vLLM. Historial de pruebas con MinerU2.5-Pro-2604 (híbrido
+# visión Qwen2-VL + decoder Qwen3):
+#   0.10.1.1 → demasiado vieja: carga sólo Qwen3-0.6B (sin visión)
+#   latest (0.23.0) → carga bien el modelo pero produce basura "!!!!" (NaN);
+#       ninguna perilla (attention backend / enforce-eager / sampler) lo arregla
+#   0.11.2 → versión que MinerU certifica para su VLM (vllm 0.11.2 + torch 2.9)
+FROM vllm/vllm-openai:v0.11.2
 
 # curl → healthcheck.  git → algunas dependencias de HF lo requieren.
 RUN apt-get update && apt-get install -y --no-install-recommends curl git && rm -rf /var/lib/apt/lists/*
