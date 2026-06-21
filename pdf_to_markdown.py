@@ -23,6 +23,8 @@ from PIL import Image
 from mineru_vl_utils import MinerUClient
 from mineru_vl_utils.post_process import json2md
 
+from strip_base64 import strip_base64_images
+
 load_dotenv()
 
 # Host del servidor con GPUs. El servicio vLLM expone el puerto 8003.
@@ -48,6 +50,8 @@ def main() -> None:
     parser.add_argument("--server", default=DEFAULT_SERVER, help=f"URL del servidor (default {DEFAULT_SERVER})")
     parser.add_argument("--image-analysis", action="store_true", help="Analiza imágenes/charts dentro de la página")
     parser.add_argument("--concurrency", type=int, default=64, help="Páginas enviadas en paralelo (default 64)")
+    parser.add_argument("--keep-images", action="store_true",
+                        help="Conserva las imágenes base64 embebidas (por defecto se eliminan)")
     args = parser.parse_args()
 
     # Acepta tanto "documento.pdf" como una ruta; siempre resuelve en _docs/example.
@@ -71,9 +75,17 @@ def main() -> None:
     # max_concurrency); vLLM las agrupa en GPU con continuous batching.
     results = client.batch_two_step_extract(pages)
     md_parts = [json2md(blocks) for blocks in results]
+    md = "\n\n".join(md_parts)
+
+    # Las figuras llegan embebidas en base64 (data URIs) y disparan el tamaño del
+    # archivo; se eliminan salvo que se pida --keep-images.
+    if not args.keep_images:
+        md, n = strip_base64_images(md)
+        if n:
+            print(f"Eliminadas {n} imágenes base64 embebidas.")
 
     out_path = pdf_path.with_suffix(".md")
-    out_path.write_text("\n\n".join(md_parts), encoding="utf-8")
+    out_path.write_text(md, encoding="utf-8")
     print(f"\n✅ Markdown guardado en: {out_path}")
 
 
