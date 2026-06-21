@@ -28,6 +28,10 @@ services:
       - --logits-processors
       - mineru_vl_utils:MinerULogitsProcessor
       - --trust-remote-code
+      # Desactiva torch.compile + CUDA graphs. En GPUs con pocos SMs (RTX 4000
+      # Ada) la compilación de inductor genera kernels con NaN → salida "!!!!".
+      # Un poco más lento, pero estable. (Ver warning "Not enough SMs ...".)
+      - --enforce-eager
     ports:
       - "8003:8000"
     volumes:
