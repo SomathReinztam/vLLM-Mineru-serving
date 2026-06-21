@@ -1,2 +1,58 @@
 # vLLM-serving
-Servicio sde vllm para el agente de validacion de suelos
+
+Servicio de vLLM para el agente de validación de suelos: convierte documentos
+**PDF → Markdown** usando el modelo VLM **MinerU2.5-Pro (1.2B)**.
+
+## Arquitectura
+
+- **Servidor**: contenedor `vllm/vllm-openai` que sirve el modelo
+  `opendatalab/MinerU2.5-Pro-2604-1.2B` con API compatible con OpenAI.
+- **Cliente**: `mineru-vl-utils` con backend `http-client`, que hace el
+  pre/post-procesado de imágenes y arma el Markdown (`two_step_extract` + `json2md`).
+
+> ⚠️ Comparte puerto (`8003`) y GPU (`0`) con el servicio de Gemma.
+> **No los ejecutes a la vez** — detén Gemma antes de levantar este.
+
+## Despliegue
+
+```bash
+cp .env.example .env      # añade tu HF_TOKEN
+docker compose up -d --build
+./wait_health.sh          # espera a que cargue el modelo (~minutos)
+```
+
+## Uso (cliente)
+
+```bash
+pip install "mineru-vl-utils" pillow python-dotenv pymupdf
+python test.py /ruta/a/documento.pdf      # o una imagen .png/.jpg
+```
+
+El cliente convierte cada página a imagen y extrae los bloques estructurados;
+`json2md` produce el Markdown final (con fusión de párrafos truncados).
+
+### Convertir un PDF completo desde tu PC
+
+El servicio corre en el servidor con GPUs (`AI_TEAM_SERVER=http://10.8.0.11`,
+puerto `8003`). Coloca el PDF en `_docs/example/` y ejecuta el script desde tu
+PC: rasteriza las páginas localmente, las envía al servidor y guarda el `.md`
+junto al PDF.
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env                       # AI_TEAM_SERVER ya apunta a 10.8.0.11
+python pdf_to_markdown.py mi_documento.pdf
+# → genera _docs/example/mi_documento.md
+```
+
+Opciones: `--dpi 200` (resolución de rasterizado), `--image-analysis`
+(analiza imágenes/charts dentro de la página), `--server URL` (sobrescribe host).
+
+## Parámetros clave del servidor
+
+| Flag | Valor | Motivo |
+|------|-------|--------|
+| `--served-model-name` | `MinerU2.5-Pro` | nombre lógico del modelo en la API |
+| `--logits-processors` | `mineru_vl_utils:MinerULogitsProcessor` | evita repeticiones (obligatorio, vLLM ≥ 0.10.1) |
+| `--gpu-memory-utilization` | `0.90` | el modelo es pequeño → casi toda la VRAM va a KV-cache |
+| `device_ids` | `["0"]` | 1 sola GPU; no requiere tensor-parallel |
