@@ -54,7 +54,13 @@ python pdf_to_markdown.py mi_documento.pdf
 Opciones: `--dpi 200` (resolución de rasterizado), `--image-analysis`
 (analiza imágenes/charts dentro de la página), `--server URL` (sobrescribe host).
 
-**Imágenes embebidas (base64).** Las figuras llegan en base64 e inflan el `.md`.
+**Gráficas / figuras.** MinerU detecta las gráficas e imágenes pero **no las
+embebe** (solo las interpreta). Por defecto, `pdf_to_markdown.py` recorta cada
+bloque `chart`/`image` de la página, lo guarda como `<nombre>_images/figura_NNN.png`
+y deja la referencia `![figura](...)` en su sitio dentro del `.md`. Desactívalo
+con `--no-figures`. Sube `--dpi` (p.ej. 300) si quieres recortes más nítidos.
+
+**Imágenes embebidas (base64).** Otras imágenes (p.ej. dentro de tablas) llegan en base64 e inflan el `.md`.
 Por defecto se **eliminan**. Con `--placeholder` se **extraen a `<nombre>_images/`
 y se enlazan** desde el markdown:
 
