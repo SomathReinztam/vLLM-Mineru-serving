@@ -47,6 +47,7 @@ def main() -> None:
     parser.add_argument("--dpi", type=int, default=200, help="Resolución de rasterizado (default 200)")
     parser.add_argument("--server", default=DEFAULT_SERVER, help=f"URL del servidor (default {DEFAULT_SERVER})")
     parser.add_argument("--image-analysis", action="store_true", help="Analiza imágenes/charts dentro de la página")
+    parser.add_argument("--concurrency", type=int, default=64, help="Páginas enviadas en paralelo (default 64)")
     args = parser.parse_args()
 
     # Acepta tanto "documento.pdf" como una ruta; siempre resuelve en _docs/example.
@@ -59,16 +60,17 @@ def main() -> None:
         server_url=args.server,
         model_name=MODEL,
         image_analysis=args.image_analysis,
+        max_concurrency=args.concurrency,
     )
 
     pages = pdf_to_images(pdf_path, args.dpi)
-    print(f"Procesando '{pdf_path.name}' ({len(pages)} páginas) contra {args.server} ...")
+    print(f"Procesando '{pdf_path.name}' ({len(pages)} páginas) contra {args.server} "
+          f"con concurrencia {args.concurrency} ...")
 
-    md_parts: list[str] = []
-    for i, page in enumerate(pages, start=1):
-        blocks = client.two_step_extract(page)
-        md_parts.append(json2md(blocks))
-        print(f"  página {i}/{len(pages)} ✓")
+    # batch_two_step_extract envía todas las páginas en paralelo (hasta
+    # max_concurrency); vLLM las agrupa en GPU con continuous batching.
+    results = client.batch_two_step_extract(pages)
+    md_parts = [json2md(blocks) for blocks in results]
 
     out_path = pdf_path.with_suffix(".md")
     out_path.write_text("\n\n".join(md_parts), encoding="utf-8")

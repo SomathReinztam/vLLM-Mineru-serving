@@ -5,3 +5,5 @@ mineru-vl-utils   # cliente MinerU (backend http-client) + json2md
 pillow            # manejo de imágenes
 pymupdf           # rasterizar páginas de PDF a imagen (módulo: fitz)
 python-dotenv     # cargar variables desde .env
+tqdm              # barra de progreso (dependencia de mineru-vl-utils)
+openai            # cliente HTTP usado por el backend http-client
