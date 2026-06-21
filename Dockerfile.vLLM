@@ -7,6 +7,7 @@ FROM vllm/vllm-openai:v0.10.1.1
 RUN apt-get update && apt-get install -y --no-install-recommends curl git && rm -rf /var/lib/apt/lists/*
 
 # mineru-vl-utils aporta el `MinerULogitsProcessor` que se carga en el server
-# (--logits-processors) y evita la generación repetida de contenido.
-# --no-deps evita que arrastre un transformers que rompa el vLLM fijado.
-RUN pip install --no-cache-dir tqdm && pip install --no-cache-dir --no-deps mineru-vl-utils
+# (--logits-processors) y evita la generación repetida de contenido. Necesita
+# sus dependencias (loguru, tqdm, ...); el paquete base no toca transformers,
+# así que no rompe la versión de vLLM fijada arriba.
+RUN pip install --no-cache-dir mineru-vl-utils
