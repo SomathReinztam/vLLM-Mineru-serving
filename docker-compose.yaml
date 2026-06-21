@@ -1,0 +1,50 @@
+services:
+
+  # ── VLM: MinerU2.5-Pro 1.2B (PDF→Markdown) en 1 GPU (RTX 4000 Ada, 20 GB) ──
+  # Es un VLM image-text-to-text basado en Qwen2-VL. Con solo 1.2B de parámetros
+  # (~2.5 GB en fp16) cabe holgadamente en una sola GPU; NO necesita
+  # tensor-parallel. Dejamos casi toda la VRAM para KV-cache, lo que permite
+  # procesar muchas páginas en paralelo (continuous batching de vLLM).
+  #
+  # IMPORTANTE: este servicio comparte puerto (8003) y GPU (0) con el servicio
+  # de Gemma. NO deben ejecutarse a la vez. Detén Gemma antes de levantar este.
+  #
+  # El --logits-processors apunta al MinerULogitsProcessor que instala
+  # mineru-vl-utils en la imagen; es obligatorio con vLLM >= 0.10.1 para evitar
+  # repeticiones. El cliente se conecta con backend="http-client".
+  # ──────────────────────────────────────────────────────────────────────────
+  vllm-mineru:
+    build:
+      context: .
+      dockerfile: Dockerfile.vLLM
+    command:
+      - opendatalab/MinerU2.5-Pro-2604-1.2B
+      - --served-model-name
+      - MinerU2.5-Pro
+      - --port
+      - "8000"
+      - --gpu-memory-utilization
+      - "0.90"
+      - --logits-processors
+      - mineru_vl_utils:MinerULogitsProcessor
+      - --trust-remote-code
+    ports:
+      - "8003:8000"
+    volumes:
+      - /home/aiteam/.cache/huggingface:/root/.cache/huggingface
+    environment:
+      - HUGGING_FACE_HUB_TOKEN=${HF_TOKEN:-}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["0"]
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 20
+      start_period: 300s
+    restart: unless-stopped

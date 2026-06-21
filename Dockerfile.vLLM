@@ -1,0 +1,8 @@
+FROM vllm/vllm-openai:latest
+
+# curl → healthcheck.  git → algunas dependencias de HF lo requieren.
+RUN apt-get update && apt-get install -y --no-install-recommends curl git && rm -rf /var/lib/apt/lists/*
+
+# mineru-vl-utils aporta el `MinerULogitsProcessor` que se carga en el server
+# (--logits-processors) y evita la generación repetida de contenido.
+RUN pip install --no-cache-dir mineru-vl-utils
