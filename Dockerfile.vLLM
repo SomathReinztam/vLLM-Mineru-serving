@@ -1,7 +1,9 @@
-# Versión de vLLM CERTIFICADA por MinerU. NO usar :latest — versiones más
-# nuevas producen salida basura (sólo "!", token 0 = NaN) con este modelo.
-# Ref: opendatalab/MinerU Discussion #3547 (compatibilidad MinerU 2.5 ↔ vLLM).
-FROM vllm/vllm-openai:v0.10.1.1
+# MinerU2.5-Pro-2604 es un híbrido (visión Qwen2-VL + decoder de texto
+# Qwen3-0.6B). vLLM 0.10.1.1 NO lo entiende: carga sólo el sub-modelo de texto
+# (Qwen3-0.6B) sin visión. Hace falta una versión NUEVA de vLLM.
+# El bug numérico "!!!!" (NaN) se mitiga aparte en docker-compose
+# (VLLM_USE_FLASHINFER_SAMPLER=0).
+FROM vllm/vllm-openai:latest
 
 # curl → healthcheck.  git → algunas dependencias de HF lo requieren.
 RUN apt-get update && apt-get install -y --no-install-recommends curl git && rm -rf /var/lib/apt/lists/*

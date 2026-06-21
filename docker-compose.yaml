@@ -34,6 +34,10 @@ services:
       - /home/aiteam/.cache/huggingface:/root/.cache/huggingface
     environment:
       - HUGGING_FACE_HUB_TOKEN=${HF_TOKEN:-}
+      # Desactiva el sampler de FlashInfer: en algunas GPUs (RTX 4000 Ada)
+      # produce NaN y la salida sale como puro "!" (token 0). Si aun así
+      # aparece basura, prueba además a añadir "--enforce-eager" al command.
+      - VLLM_USE_FLASHINFER_SAMPLER=0
     deploy:
       resources:
         reservations:
