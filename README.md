@@ -54,6 +54,19 @@ python pdf_to_markdown.py mi_documento.pdf
 Opciones: `--dpi 200` (resolución de rasterizado), `--image-analysis`
 (analiza imágenes/charts dentro de la página), `--server URL` (sobrescribe host).
 
+**Imágenes embebidas (base64).** Las figuras llegan en base64 e inflan el `.md`.
+Por defecto se **eliminan**. Con `--placeholder` se **extraen a `<nombre>_images/`
+y se enlazan** desde el markdown:
+
+```bash
+python pdf_to_markdown.py doc.pdf                    # elimina las imágenes
+python pdf_to_markdown.py doc.pdf --placeholder      # las guarda en doc_images/ y enlaza (alt "[imagen]")
+python pdf_to_markdown.py doc.pdf --placeholder "[foto]"   # alt personalizado
+python pdf_to_markdown.py doc.pdf --keep-images      # las deja embebidas en base64
+```
+
+Para limpiar/extraer de un `.md` ya generado: `python strip_base64.py doc.md --in-place [--save-images doc_images]`.
+
 ## Parámetros clave del servidor
 
 | Flag | Valor | Motivo |

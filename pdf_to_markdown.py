@@ -23,7 +23,7 @@ from PIL import Image
 from mineru_vl_utils import MinerUClient
 from mineru_vl_utils.post_process import json2md
 
-from strip_base64 import strip_base64_images
+from strip_base64 import convert_base64_images
 
 load_dotenv()
 
@@ -53,8 +53,8 @@ def main() -> None:
     parser.add_argument("--keep-images", action="store_true",
                         help="Conserva las imágenes base64 embebidas (por defecto se eliminan)")
     parser.add_argument("--placeholder", nargs="?", const="[imagen]", default="",
-                        help='Reemplaza cada imagen base64 por un texto. Sin valor usa "[imagen]"; '
-                             "sin el flag, se eliminan sin dejar rastro.")
+                        help='Guarda las imágenes en <nombre>_images/ y las enlaza usando este texto '
+                             'como alt. Sin valor usa "[imagen]". Sin el flag, se eliminan sin guardar.')
     args = parser.parse_args()
 
     # Acepta tanto "documento.pdf" como una ruta; siempre resuelve en _docs/example.
@@ -80,15 +80,24 @@ def main() -> None:
     md_parts = [json2md(blocks) for blocks in results]
     md = "\n\n".join(md_parts)
 
-    # Las figuras llegan embebidas en base64 (data URIs) y disparan el tamaño del
-    # archivo; se eliminan salvo que se pida --keep-images.
-    if not args.keep_images:
-        md, n = strip_base64_images(md, args.placeholder)
-        if n:
-            accion = f'reemplazadas por "{args.placeholder}"' if args.placeholder else "eliminadas"
-            print(f"{n} imágenes base64 {accion}.")
-
     out_path = pdf_path.with_suffix(".md")
+
+    # Las figuras llegan embebidas en base64 (data URIs) y disparan el tamaño del
+    # archivo. Salvo --keep-images:
+    #   - con --placeholder: se extraen a <nombre>_images/ y se enlazan;
+    #   - sin él:            se eliminan sin dejar rastro.
+    if not args.keep_images:
+        if args.placeholder:
+            image_dir = out_path.parent / f"{out_path.stem}_images"
+            md, n = convert_base64_images(
+                md, placeholder=args.placeholder, image_dir=image_dir, rel_prefix=image_dir.name
+            )
+            if n:
+                print(f"{n} imágenes guardadas en {image_dir}/ y enlazadas.")
+        else:
+            md, n = convert_base64_images(md)
+            if n:
+                print(f"Eliminadas {n} imágenes base64 embebidas.")
     out_path.write_text(md, encoding="utf-8")
     print(f"\n✅ Markdown guardado en: {out_path}")
 
