@@ -1,0 +1,79 @@
+"""Convierte un PDF de `_docs/example` a Markdown usando el servicio remoto
+MinerU2.5-Pro y guarda el resultado en el mismo directorio.
+
+Se ejecuta desde tu PC; el cómputo ocurre en el servidor con GPUs
+(AI_TEAM_SERVER). El script solo rasteriza las páginas, las envía y arma el .md.
+
+Uso:
+    python pdf_to_markdown.py documento.pdf
+    python pdf_to_markdown.py documento.pdf --dpi 200 --image-analysis
+
+Dependencias (en tu PC):
+    pip install "mineru-vl-utils" pillow python-dotenv pymupdf
+"""
+
+import argparse
+import os
+from pathlib import Path
+
+import fitz  # pymupdf
+from dotenv import load_dotenv
+from PIL import Image
+
+from mineru_vl_utils import MinerUClient
+from mineru_vl_utils.post_process import json2md
+
+load_dotenv()
+
+# Host del servidor con GPUs. El servicio vLLM expone el puerto 8003.
+DEFAULT_SERVER = os.getenv("MINERU_SERVER") or f"{os.getenv('AI_TEAM_SERVER', 'http://10.8.0.11')}:8003"
+MODEL = "MinerU2.5-Pro"
+DOCS_DIR = Path(__file__).parent / "_docs" / "example"
+
+
+def pdf_to_images(pdf_path: Path, dpi: int) -> list[Image.Image]:
+    """Rasteriza cada página del PDF a una imagen RGB."""
+    doc = fitz.open(pdf_path)
+    pages = []
+    for page in doc:
+        pix = page.get_pixmap(dpi=dpi)
+        pages.append(Image.frombytes("RGB", (pix.width, pix.height), pix.samples))
+    return pages
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="PDF (_docs/example) → Markdown vía MinerU2.5-Pro")
+    parser.add_argument("pdf", help="Nombre del PDF dentro de _docs/example (p.ej. documento.pdf)")
+    parser.add_argument("--dpi", type=int, default=200, help="Resolución de rasterizado (default 200)")
+    parser.add_argument("--server", default=DEFAULT_SERVER, help=f"URL del servidor (default {DEFAULT_SERVER})")
+    parser.add_argument("--image-analysis", action="store_true", help="Analiza imágenes/charts dentro de la página")
+    args = parser.parse_args()
+
+    # Acepta tanto "documento.pdf" como una ruta; siempre resuelve en _docs/example.
+    pdf_path = DOCS_DIR / Path(args.pdf).name
+    if not pdf_path.exists():
+        raise SystemExit(f"No se encontró el PDF: {pdf_path}")
+
+    client = MinerUClient(
+        backend="http-client",
+        server_url=args.server,
+        model_name=MODEL,
+        image_analysis=args.image_analysis,
+    )
+
+    pages = pdf_to_images(pdf_path, args.dpi)
+    print(f"Procesando '{pdf_path.name}' ({len(pages)} páginas) contra {args.server} ...")
+
+    md_parts: list[str] = []
+    for i, page in enumerate(pages, start=1):
+        blocks = client.two_step_extract(page)
+        md_parts.append(json2md(blocks))
+        print(f"  página {i}/{len(pages)} ✓")
+
+    out_path = pdf_path.with_suffix(".md")
+    out_path.write_text("\n\n".join(md_parts), encoding="utf-8")
+    print(f"\n✅ Markdown guardado en: {out_path}")
+
+
+if __name__ == "__main__":
+    main()

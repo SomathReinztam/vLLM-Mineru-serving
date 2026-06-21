@@ -1,0 +1,7 @@
+# Dependencias del CLIENTE (tu PC) para pdf_to_markdown.py y test.py.
+# El servidor vLLM corre en Docker y NO usa este archivo.
+
+mineru-vl-utils   # cliente MinerU (backend http-client) + json2md
+pillow            # manejo de imágenes
+pymupdf           # rasterizar páginas de PDF a imagen (módulo: fitz)
+python-dotenv     # cargar variables desde .env
