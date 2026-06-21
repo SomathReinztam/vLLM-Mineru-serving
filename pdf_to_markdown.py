@@ -52,6 +52,9 @@ def main() -> None:
     parser.add_argument("--concurrency", type=int, default=64, help="Páginas enviadas en paralelo (default 64)")
     parser.add_argument("--keep-images", action="store_true",
                         help="Conserva las imágenes base64 embebidas (por defecto se eliminan)")
+    parser.add_argument("--placeholder", nargs="?", const="[imagen]", default="",
+                        help='Reemplaza cada imagen base64 por un texto. Sin valor usa "[imagen]"; '
+                             "sin el flag, se eliminan sin dejar rastro.")
     args = parser.parse_args()
 
     # Acepta tanto "documento.pdf" como una ruta; siempre resuelve en _docs/example.
@@ -80,9 +83,10 @@ def main() -> None:
     # Las figuras llegan embebidas en base64 (data URIs) y disparan el tamaño del
     # archivo; se eliminan salvo que se pida --keep-images.
     if not args.keep_images:
-        md, n = strip_base64_images(md)
+        md, n = strip_base64_images(md, args.placeholder)
         if n:
-            print(f"Eliminadas {n} imágenes base64 embebidas.")
+            accion = f'reemplazadas por "{args.placeholder}"' if args.placeholder else "eliminadas"
+            print(f"{n} imágenes base64 {accion}.")
 
     out_path = pdf_path.with_suffix(".md")
     out_path.write_text(md, encoding="utf-8")
